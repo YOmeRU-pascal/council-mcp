@@ -1,0 +1,10 @@
+{
+  "providers": {
+    "local": { "baseUrl": "http://127.0.0.1:11434/v1" },
+    "cloud": { "baseUrl": "https://api.example.com/v1", "apiKeyEnv": "CLOUD_API_KEY" }
+  },
+  "models": {
+    "coder": { "provider": "cloud", "id": "big-code-model", "fallback": "reader" },
+    "reader": { "provider": "local", "id": "small-fast-model", "chunkChars": 60000 }
+  }
+}
