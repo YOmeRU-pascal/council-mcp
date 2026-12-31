@@ -1,0 +1,28 @@
+{
+  "baskan": "gpt-6.3-astra",
+  "yazar": "gpt-6.2-sol",
+  "sonYedek": "gpt-6-luna",
+  "uyeler": {
+    "gpt-6.3-astra": {
+      "bilgi": "En güçlü, kotayı en hızlı tüketir, yalnız çok zor iş",
+      "yedek": "gpt-6.2-sol",
+      "pahali": true
+    },
+    "gpt-6.2-sol": {
+      "bilgi": "Kod, test, matematik, internet araştırması",
+      "yedek": "gpt-6-luna"
+    },
+    "gpt-6-luna": {
+      "bilgi": "Ucuz ve hızlı; yalnız basit özet, biçim ve kısa araştırma. Kod, test ve son denetim verme",
+      "yedek": "gpt-6.2-sol"
+    },
+    "coder": {
+      "bilgi": "council.config.json'daki model: analiz, fikir, denetim. Yalnız metin",
+      "yedek": "reader"
+    },
+    "reader": {
+      "bilgi": "council.config.json'daki model: uzun dosya okuma, özet. Yalnız metin",
+      "yedek": "coder"
+    }
+  }
+}
