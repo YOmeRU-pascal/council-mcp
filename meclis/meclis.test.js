@@ -52,7 +52,8 @@ function sahte() {
     } else if ((id==='bozuk' && process.env.TUR!=='4' && !p.includes('Düzeltme:')) || (id==='yaz' && uye===sol)) {
       console.error('zaman aşımı');
       process.exitCode = 1;
-    } else console.log(id==='a'?'x'.repeat(20000)+'SONVERİ':'çıktı');
+    } else if (id==='tarama') console.log(process.env.TUR==='4' ? 'Bir şey yok.' : 'https://ornek.test/surum 2026-12-24\nBakılan yerler: https://ornek.test 2026-12-24');
+    else console.log(id==='a'?'x'.repeat(20000)+'SONVERİ':'çıktı');
   },100);
 }
 function test() {
@@ -68,7 +69,7 @@ function test() {
   yaz('uyeler.json',JSON.stringify({"baskan": "gpt-6.3-astra", "yazar": "gpt-6.2-sol", "sonYedek": "gpt-6-luna", "uyeler": {"gpt-6.3-astra": {"bilgi": "a", "yedek": "gpt-6.2-sol", "pahali": true}, "gpt-6.2-astra": {"bilgi": "b", "yedek": "glm-5.3", "pahali": true}, "gpt-6.2-sol": {"bilgi": "c", "yedek": "gpt-6.1-terra", "pahali": false}, "gpt-6.1-terra": {"bilgi": "d", "yedek": "gpt-6.2-sol", "pahali": false}, "gpt-6-luna": {"bilgi": "e", "yedek": "gpt-6.2-sol", "pahali": false}, "glm-5.3": {"bilgi": "f", "yedek": "deepseek-v4.1-flash", "pahali": false}, "deepseek-v4.1-flash": {"bilgi": "g", "yedek": "glm-5.3", "pahali": false}, "qwen3.8-flash-next": {"bilgi": "h", "yedek": "gemma-4-26b-moe", "pahali": false}, "gemma-4-26b-moe": {"bilgi": "i", "yedek": "qwen3.8-flash-next", "pahali": false}, "copilot": {"bilgi": "j", "yedek": "glm-5.3", "pahali": false}}}));
   yaz('olay','');
   const is = (id,bagli=[],extra={}) => ({id,bagli,uye:sol,rol:'rol',istem:'görev',yaz:false,ara:false,derin:false,dosyalar:[],beceri:[],...extra});
-  const plan = {hedef:'hedef',kabul:['ölçüt'],notlar:'',isler:[]};
+  const plan = {hedef:'hedef',kabul:['ölçüt'],notlar:'',isler:[],tarama:{gerekli:false,neden:'yerel deneme'}};
   function run(ad,komut,tur,status,...ek) {
     const args = [path.join(__dirname,'meclis.js'),komut,'--is',ad,...ek];
     if (komut==='planla') args.push('--klasor','proje');
@@ -235,6 +236,33 @@ function test() {
   let es=0,enCok=0;
   for (const e of log()) if (/^[p-t]$/.test(e.id)) enCok = Math.max(enCok, es += e.tip==='başla'?1:-1);
   assert.equal(enCok,2);
-  console.log('Kota, plan, yazma izni, paralellik, yedek, süre, hata geçmişi, kesinti, devam ve bağımlı düzeltme sınamaları geçti.');
+  // Dış tarama kilidi: taramasız yazma planı geçmez; kaynaksız tarama başarısız sayılır ve yazan iş başlamaz.
+  const yazan = is('yazan',[],{yaz:true}), tarama = is('tarama',[],{ara:true});
+  plan.tarama = {gerekli:true,neden:'görüntü sorunu'};
+  plan.isler = [yazan];
+  assert.match(run('tarama-yok','planla',7,2,'--yaz').stderr,/uyuşmuyor/);
+  plan.isler = [tarama,yazan];
+  assert.match(run('tarama-bagsiz','planla',7,2,'--yaz').stderr,/"tarama" işine bağlı/);
+  plan.isler = [{...tarama,ara:false},is('yazan',['tarama'],{yaz:true})];
+  assert.match(run('tarama-aramasiz','planla',7,2,'--yaz').stderr,/ara:true/);
+  plan.isler = [tarama,is('yazan',['tarama'],{yaz:true})];
+  delete plan.tarama;
+  assert.match(run('tarama-alansiz','planla',7,2,'--yaz').stderr,/Plan şeması hatalı/);
+  plan.tarama = {gerekli:true,neden:'görüntü sorunu'};
+  yaz('olay','');
+  run('tarama-bos','planla',4,0,'--yaz');
+  const bos = run('tarama-bos','yurut',4,2);
+  assert.match(bos.stdout,/taramada bağlantı, tarih/);
+  assert.equal(basla('yazan').length,0);
+  run('tarama-tamam','planla',7,0,'--yaz');
+  run('tarama-tamam','yurut',7,0);
+  assert.match(basla('tarama').at(-1).p,/çatalları, devamı ve kardeş projeleri/);
+  assert.match(basla('yazan')[0].p,/ornek\.test\/surum/);
+  plan.tarama = {gerekli:false,neden:'yalnız çeviri'};
+  plan.isler = [is('ceviri')];
+  assert.match(run('tarama-muaf','planla',7,0).stdout,/DIŞ TARAMA YOK, gerekçe: yalnız çeviri/);
+  run('tarama-muaf','yurut',7,0);
+  assert.match(basla('DENETLE').at(-1).p,/Tarama gerekçesi: yalnız çeviri/);
+  console.log('Kota, dış tarama, plan, yazma izni, paralellik, yedek, süre, hata geçmişi, kesinti, devam ve bağımlı düzeltme sınamaları geçti.');
 }
 if (process.argv[2]==='app-server') sahteKota(); else if (process.argv[2]) sahte(); else test();

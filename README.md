@@ -13,9 +13,10 @@ Bir yapay zekâya iş verirken diğerlerini de masaya oturtan iki küçük araç
 
 1. **Sen** ne istediğini bir metin dosyasına yazarsın.
 2. **Başkan model** işi parçalara böler ve her parçayı uygun üyeye verir. Plan ekrana gelir, daha kimse çalışmaz.
-3. Planı beğenirsen **üyeler** çalışır. Birbirini beklemeyen işler aynı anda yürür. Dosyaya yazan tek başına çalışır.
-4. **Başkan** sonucu kabul ölçütlerine göre denetler. Eksik varsa nasıl düzeleceğini yazıp aynı üyeye **bir kez** geri gönderir.
-5. Son rapor `rapor.md` dosyasına yazılır. İş tamam değilse "tamam" demez, çıkış kodu 2 olur.
+3. Sorun dışarıda çözülmüş olabilecek türdense planın ilk işi **dış taramadır**. Tarama kaynak göstermeden dosyaya yazan hiçbir iş başlamaz.
+4. Planı onaylarsan **üyeler** çalışır. Birbirini beklemeyen işler aynı anda yürür. Dosyaya yazan tek başına çalışır.
+5. **Başkan** sonucu kabul ölçütlerine göre denetler. Eksik varsa nasıl düzeleceğini yazıp aynı üyeye **bir kez** geri gönderir.
+6. Son rapor `rapor.md` dosyasına yazılır. İş tamam değilse "tamam" demez, çıkış kodu 2 olur.
 
 Üyeler üç türlü bağlanır:
 
@@ -24,6 +25,24 @@ Bir yapay zekâya iş verirken diğerlerini de masaya oturtan iki küçük araç
 | `gpt-*` | Resmî Codex programı | Evet, yalnız izin verirsen | Evet |
 | `council.config.json` içindeki modeller | OpenAI uyumlu adres (yerel veya bulut) | Hayır, metin döner | Hayır |
 | `copilot` | Resmî GitHub Copilot programı | Hayır | Hayır |
+
+## Önce dışarıya bak
+
+Bu kural da bir hatadan doğdu. Meclis, aynı projede iki kez hazır bir çözümü kaçırdı ve çözümü kullanıcı buldu. Kayıtlar incelendiğinde şu tablo ortaya çıktı:
+
+| Çözüm | Yayın | Kullanıcı sordu | Ne oldu? |
+|---|---|---|---|
+| Eksik donanım özelliğinin yazılımla karşılanması | 8 Aralık | 11 Aralık | O günlerde kayıtlı üç arama başka konulardaydı |
+| Görüntü sorununu gideren ayar | 24 Aralık | 25 Aralık | İlk arama 30 Aralık'ta yapıldı ve kardeş projelerin sürüm notlarına bakılmadı |
+
+Yazılı araştırma kuralı tek başına yeterli olmadı. Bu nedenle denetimi artık araç yapar:
+
+- Başkan her planda dış taramanın gerekip gerekmediğini gerekçesiyle yazar. Gerekmiyorsa bu, planın altında açıkça görünür.
+- Tarama işi sırayla şunları arar: sorunun kullanıcının kendi sözleriyle anlatımı, programın çatalları ve kardeş projeleri, onların sürüm notları.
+- Sonuçta bağlantı, tarih ve "Bakılan yerler" bölümü yoksa tarama başarısız sayılır.
+- Tarama gerekliyse dosyaya yazan her iş ona bağlı olmak zorundadır. Aksi hâlde plan reddedilir.
+
+Araç, kaynağın gerçekten konuyla ilgili olup olmadığını kendisi anlayamaz. Bunu başkan modelin denetimi ve kullanıcının plan onayı tamamlar.
 
 ## Kota freni
 
@@ -170,6 +189,8 @@ node meclis/meclis.js yurut --is ./run-1                # run it; repeat the com
 ```
 
 `planla` = plan, `yurut` = run, `--klasor` = project folder, `--is` = empty folder for the run's records, `--yaz` = allow writing. Without `--yaz` no member can write. Exit code 2 means the job is not finished.
+
+**Look outside first.** The council twice missed a ready-made fix that had already been published, and the user found it instead. A written rule to do research was not enough, so the tool now enforces it. Each plan states whether an outside search is needed and why. If it is, a job named `tarama` searches for the symptom in plain words, then the program's forks and sister projects, then their release notes. Without a link, a date and a list of the places checked, the search counts as failed and no job that writes files can start. The tool cannot judge whether a source is relevant; the review step and the user's approval of the plan cover that.
 
 **Quota brake.** The first version ignored quotas and took the 5-hour GPT window from 8% to 100% in one day. Now the live quota is read before each GPT job and every 20 seconds during it:
 
